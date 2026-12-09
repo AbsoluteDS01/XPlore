@@ -12,3 +12,9 @@ Thumbs.db
 # IDE / Editor
 .vscode/
 .idea/
+
+# Environment & build output
+.env
+.env.local
+.env.*.local
+dist/

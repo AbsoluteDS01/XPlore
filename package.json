@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "description": "XPlore — A modern student micro-learning web application.",
   "main": "index.html",
+  "type": "module",
   "scripts": {
-    "start": "npx serve . -l 3000",
-    "dev": "npx serve . -l 3000",
-    "serve": "npx serve . -l 3000"
+    "start": "vite --port 3000",
+    "dev": "vite --port 3000",
+    "build": "vite build",
+    "preview": "vite preview --port 3000",
+    "serve": "npx serve dist -l 3000"
   },
   "keywords": [
     "xplore",
@@ -16,5 +19,11 @@
     "web-app"
   ],
   "author": "XPlore Team",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
 }
