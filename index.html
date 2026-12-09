@@ -1532,10 +1532,7 @@
             aria-label="Toggle sound effects">
             <span id="sound-icon" style="font-size: 12px; font-weight: 700;">VOL</span>
           </button>
-          <a href="login.html" class="icon-btn" id="auth-status-btn" title="Student Account / Switch Profile"
-            aria-label="Student Account">
-            <span id="auth-status-icon" style="font-size: 11px; font-weight: 800; color: var(--purple);">MC</span>
-          </a>
+          <div id="nav-auth-slot"></div>
         </div>
       </div>
     </header>
@@ -1935,8 +1932,8 @@
               <div class="grow">
                 <div class="row between">
                   <h2 class="name" id="student-name">Maya Chen</h2>
-                  <a href="login.html" class="pill" id="account-badge" style="cursor: pointer; font-size: 10px;"
-                    title="Switch Account">Switch Account →</a>
+                  <button type="button" class="pill" id="account-badge" style="cursor: pointer; font-size: 10px; border: 0;"
+                    title="Account">Log In →</button>
                 </div>
                 <p class="small muted">Student Cohort &middot; Enrolled</p>
                 <span class="pill" id="profile-level-badge" style="margin-top: 4px;">Level 1 &middot; Candidate</span>
@@ -2099,7 +2096,30 @@
   </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { setRepoErrorHandler } from '/src/repositories/cloudSync.js';
+    import {
+      DEFAULT_STUDENT_STATE,
+      loadState as repoLoadState,
+      saveState as repoSaveState,
+    } from '/src/repositories/studentStateRepo.js';
+    import {
+      getMaterials as repoGetMaterials,
+      saveMaterials as repoSaveMaterials,
+    } from '/src/repositories/materialsRepo.js';
+    import { getActiveQuizzes as repoGetActiveQuizzes } from '/src/repositories/quizzesRepo.js';
+    import { getChallenges as repoGetChallenges } from '/src/repositories/challengesRepo.js';
+    import { getCodingTask as repoGetCodingTask } from '/src/repositories/codingTasksRepo.js';
+    import {
+      createAuthModal,
+      setupNavAuthControl,
+      initAuthSessionSync,
+      getUserInitial,
+      getUserDisplayLabel,
+    } from '/src/auth/authUi.js';
+
+    let currentAuthUser = null;
+
     // One-time reset to ensure zero pre-baked demo content exists in browser cache
     (function purgeStaleDemoData() {
       const CURRENT_VERSION = "xplore_hardcore_rank_v6";
@@ -2190,76 +2210,26 @@
     const sound = new SoundEngine();
 
     /* ================= 2. STATE STORE & PERSISTENCE ================= */
-    const defaultState = {
-      name: "Maya Chen",
-      email: "maya.chen@university.edu",
-      xp: 0,
-      xpTarget: 1200,
-      level: 1,
-      levelTitle: "Candidate",
-      tasksDone: 0,
-      streak: 1,
-      badgesEarned: 0,
-      avatar: "MC",
-      quizCompleted: false,
-      challengeCompleted: false,
-      rollBadgeRedeemed: false,
-      flashcardsMastered: false,
-      activeQuizId: null,
-      completedQuizIds: {},
-      readMaterialIds: {}
-    };
+    const defaultState = { ...DEFAULT_STUDENT_STATE };
 
     let state = loadState();
 
     function loadState() {
-      try {
-        const saved = localStorage.getItem("xplore_merged_state") || localStorage.getItem("orbit_merged_state");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          // Migrate old demo space content
-          if (!parsed.avatar || parsed.avatar.length > 2 || parsed.levelTitle === "Explorer" || parsed.levelTitle === "Stellar Voyager") {
-            parsed.avatar = "MC";
-            parsed.levelTitle = "Enrolled Student";
-          }
-          return { ...defaultState, ...parsed };
-        }
-      } catch (e) { }
-      return { ...defaultState };
+      return repoLoadState(defaultState);
     }
 
     function saveState() {
-      try {
-        localStorage.setItem("xplore_merged_state", JSON.stringify(state));
-        localStorage.setItem("orbit_merged_state", JSON.stringify(state));
-      } catch (e) { }
+      repoSaveState(state);
     }
 
     // Helper to fetch active quizzes from CMS
 
     function getChallenges() {
-      try {
-        const raw = localStorage.getItem("xplore_cms_challenges");
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list) && list.length > 0) return list;
-        }
-      } catch (e) { }
-      return [];
+      return repoGetChallenges([]);
     }
 
     function getActiveQuizzes() {
-      try {
-        const raw = localStorage.getItem("xplore_cms_quizzes") || localStorage.getItem("orbit_cms_quizzes");
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list) && list.length > 0) {
-            const active = list.filter(q => q.active !== false);
-            return active;
-          }
-        }
-      } catch (e) { }
-      return [];
+      return repoGetActiveQuizzes();
     }
 
     /* ================= 2.5 LIVE FACULTY MATERIALS & BROADCAST ENGINE ================= */
@@ -2267,25 +2237,11 @@
     const defaultQuizzes = [];
 
     function getMaterials() {
-      try {
-        const stored = localStorage.getItem("xplore_cms_materials");
-        if (stored) {
-          // Check if legacy cache is stored
-          const legacyCheck = ["Kep" + "ler", "Pla" + "netary", "Tree_Algorithms"];
-          if (legacyCheck.some(kw => stored.includes(kw))) {
-            saveMaterials(defaultMaterials);
-            return defaultMaterials;
-          }
-          return JSON.parse(stored);
-        }
-      } catch (e) { }
-      return defaultMaterials;
+      return repoGetMaterials(defaultMaterials);
     }
 
     function saveMaterials(materials) {
-      try {
-        localStorage.setItem("xplore_cms_materials", JSON.stringify(materials));
-      } catch (e) { }
+      repoSaveMaterials(materials);
     }
 
     function renderMaterialsFeed(highlightId = null) {
@@ -2844,32 +2800,39 @@
       document.getElementById("profile-level-badge").textContent = `Level ${state.level} · ${state.levelTitle}`;
       document.getElementById("student-avatar").textContent = state.avatar;
 
-      // Sync user session from login
+      // Sync user session from Supabase Auth or guest session
       try {
-        const session = JSON.parse(localStorage.getItem("xplore_user_session") || localStorage.getItem("orbit_user_session") || "null");
-        if (session && session.isLoggedIn) {
-          document.getElementById("student-name").textContent = session.name;
-          let safeAvatar = (session.avatar && !session.avatar.includes("<") && session.avatar.length <= 3) ? session.avatar : "MC";
+        const accountBadge = document.getElementById("account-badge");
+        if (currentAuthUser) {
+          const displayName = getUserDisplayLabel(currentAuthUser);
+          const initial = getUserInitial(currentAuthUser);
+          document.getElementById("student-name").textContent = state.name && state.name !== "Maya Chen" ? state.name : displayName;
+          const safeAvatar = (state.avatar && state.avatar !== "MC" && state.avatar.length <= 3) ? state.avatar : initial;
           document.getElementById("student-avatar").textContent = safeAvatar;
-          state.avatar = safeAvatar;
-          const providerText = session.provider === "google" ? "Google" : "Student ID";
-          document.getElementById("auth-status-btn").title = `Signed in as ${session.name} (${session.email || 'Active'})`;
-          document.getElementById("auth-status-icon").textContent = safeAvatar;
-          document.getElementById("account-badge").innerHTML = `<span>${providerText}</span> · Switch`;
+          if (accountBadge) accountBadge.textContent = "Cloud Synced";
         } else {
-          document.getElementById("auth-status-btn").title = "Sign in to XPlore";
-          document.getElementById("auth-status-icon").textContent = "MC";
-          document.getElementById("account-badge").textContent = "Log In →";
+          const session = JSON.parse(localStorage.getItem("xplore_user_session") || localStorage.getItem("orbit_user_session") || "null");
+          if (session && session.isLoggedIn) {
+            document.getElementById("student-name").textContent = session.name;
+            let safeAvatar = (session.avatar && !session.avatar.includes("<") && session.avatar.length <= 3) ? session.avatar : "MC";
+            document.getElementById("student-avatar").textContent = safeAvatar;
+            state.avatar = safeAvatar;
+            const providerText = session.provider === "google" ? "Google" : "Guest";
+            if (accountBadge) accountBadge.innerHTML = `<span>${providerText}</span> · Sign in`;
+          } else {
+            document.getElementById("student-name").textContent = state.name || "Maya Chen";
+            if (accountBadge) accountBadge.textContent = "Sign in →";
+          }
         }
       } catch (e) { }
 
       // Sync Coding Quests from CMS
       try {
-        const lcTask = JSON.parse(localStorage.getItem("xplore_active_leetcode_task") || localStorage.getItem("orbit_active_leetcode_task") || "null");
+        const lcTask = repoGetCodingTask("leetcode");
         if (lcTask && document.getElementById("student-lc-slug")) document.getElementById("student-lc-slug").textContent = lcTask.slug;
-        const cfTask = JSON.parse(localStorage.getItem("xplore_active_codeforces_task") || localStorage.getItem("orbit_active_codeforces_task") || "null");
+        const cfTask = repoGetCodingTask("codeforces");
         if (cfTask && document.getElementById("student-cf-round")) document.getElementById("student-cf-round").textContent = cfTask.round;
-        const ghTask = JSON.parse(localStorage.getItem("xplore_active_github_task") || localStorage.getItem("orbit_active_github_task") || "null");
+        const ghTask = repoGetCodingTask("github");
         if (ghTask && document.getElementById("student-gh-repo")) document.getElementById("student-gh-repo").textContent = ghTask.repo;
       } catch (e) { }
 
@@ -3134,6 +3097,7 @@
     function closeModal() {
       modal.classList.remove("active");
     }
+    window.closeModal = closeModal;
 
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeModal();
@@ -3633,16 +3597,16 @@
       let url = "";
 
       if (platform === "leetcode") {
-        const lcTask = JSON.parse(localStorage.getItem("xplore_active_leetcode_task") || localStorage.getItem("orbit_active_leetcode_task") || "null");
+        const lcTask = repoGetCodingTask("leetcode");
         const slug = lcTask ? lcTask.slug : "Two Sum";
         title = `LeetCode: ${slug}`;
         url = `https://leetcode.com/problems/${slug.toLowerCase().replace(/\s+/g, '-')}/`;
       } else if (platform === "codeforces") {
-        const cfTask = JSON.parse(localStorage.getItem("xplore_active_codeforces_task") || localStorage.getItem("orbit_active_codeforces_task") || "null");
+        const cfTask = repoGetCodingTask("codeforces");
         title = `Codeforces: ${cfTask ? cfTask.round : "Div. 3 Round 982"}`;
         url = "https://codeforces.com/contests";
       } else {
-        const ghTask = JSON.parse(localStorage.getItem("xplore_active_github_task") || localStorage.getItem("orbit_active_github_task") || "null");
+        const ghTask = repoGetCodingTask("github");
         title = `GitHub: ${ghTask ? ghTask.repo : "data-structures-lab"}`;
         url = "https://github.com";
       }
@@ -3693,6 +3657,53 @@
     syncUI();
     renderMaterialsFeed();
     initLiveSync();
+
+    // Supabase Auth + Cloud Repository Sync
+    setRepoErrorHandler((msg) => showToast(msg, "!"));
+
+    const authModal = createAuthModal({
+      onSignedIn: (_session, meta) => {
+        if (meta?.passwordUpdated) {
+          showToast("Password updated!", "✓");
+        } else {
+          showToast("Signed in to XPlore", "✓");
+        }
+      },
+    });
+
+    const navAuth = setupNavAuthControl(document.getElementById("nav-auth-slot"), {
+      onOpenAuth: (mode) => authModal.open(mode),
+      onSignOut: () => {
+        currentAuthUser = null;
+        state = loadState();
+        syncUI();
+        renderMaterialsFeed();
+        showToast("Signed out — guest mode active");
+      },
+    });
+
+    document.getElementById("account-badge")?.addEventListener("click", () => {
+      if (!currentAuthUser) {
+        authModal.open("signin");
+      }
+    });
+
+    initAuthSessionSync({
+      onPasswordRecovery: () => {
+        authModal.open("recovery");
+      },
+      onSyncError: (msg) => showToast(msg, "!"),
+      onSessionChange: (session, { imported } = {}) => {
+        currentAuthUser = session?.user || null;
+        navAuth.update(currentAuthUser);
+        state = loadState();
+        syncUI();
+        renderMaterialsFeed();
+        if (imported) {
+          showToast("Saved local progress imported to your account!", "✓");
+        }
+      },
+    });
   </script>
 </body>
 

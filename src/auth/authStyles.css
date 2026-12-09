@@ -1,0 +1,422 @@
+/* Shared XPlore Auth UI styles — matches Inter font, pill buttons, radii, light & dark */
+.xp-nav-auth-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.xp-start-pill {
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--purple, #2563eb);
+  border: 1px solid var(--purple, #2563eb);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.xp-start-pill:hover {
+  background: var(--purple-dark, #1d4ed8);
+  transform: translateY(-1px);
+}
+
+.xp-user-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--lavender, #eff6ff);
+  color: var(--purple, #2563eb);
+  border: 1.5px solid var(--lavender-border, #bfdbfe);
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.xp-user-pill:hover {
+  transform: scale(1.05);
+  border-color: var(--purple, #2563eb);
+}
+
+.xp-user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-md, 14px);
+  box-shadow: var(--shadow-lg, 0 16px 36px rgba(15, 23, 42, 0.12));
+  padding: 8px;
+  z-index: 250;
+  display: none;
+}
+
+.xp-user-menu.open {
+  display: block;
+}
+
+.xp-user-menu-header {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  margin-bottom: 6px;
+}
+
+.xp-user-menu-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+  display: block;
+}
+
+.xp-user-menu-id {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  word-break: break-all;
+}
+
+.xp-user-menu-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm, 10px);
+  background: transparent;
+  color: var(--red, #dc2626);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.xp-user-menu-btn:hover {
+  background: var(--red-bg, #fef2f2);
+}
+
+/* Auth Modal Overlay & Sheet */
+.xp-auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 600;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.xp-auth-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.xp-auth-dialog {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-lg, 20px);
+  padding: 24px;
+  box-shadow: var(--shadow-lg, 0 20px 44px rgba(15, 23, 42, 0.2));
+  transform: translateY(10px) scale(0.98);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.xp-auth-overlay.active .xp-auth-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.xp-auth-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.xp-auth-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.xp-auth-sub {
+  font-size: 13px;
+  color: var(--muted, #64748b);
+}
+
+.xp-auth-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.xp-auth-close:hover {
+  color: var(--text, #0f172a);
+  border-color: var(--purple, #2563eb);
+}
+
+.xp-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.xp-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-auth-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+}
+
+.xp-auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.xp-auth-input {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text, #0f172a);
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-sm, 10px);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.xp-auth-input.has-toggle {
+  padding-right: 64px;
+}
+
+.xp-auth-input:focus {
+  border-color: var(--purple, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.xp-auth-toggle-pass {
+  position: absolute;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--lavender, #eff6ff);
+  color: var(--purple, #2563eb);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.xp-auth-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red, #dc2626);
+  display: none;
+}
+
+.xp-auth-field-error.visible {
+  display: block;
+}
+
+.xp-auth-alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 10px);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: none;
+}
+
+.xp-auth-alert.visible {
+  display: block;
+}
+
+.xp-auth-alert.error {
+  background: var(--red-bg, #fef2f2);
+  color: var(--red, #dc2626);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.xp-auth-alert.info {
+  background: var(--lavender, #eff6ff);
+  color: var(--purple, #2563eb);
+  border: 1px solid var(--lavender-border, #bfdbfe);
+}
+
+.xp-auth-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.xp-auth-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple, #2563eb);
+  cursor: pointer;
+}
+
+.xp-auth-link:hover {
+  text-decoration: underline;
+}
+
+.xp-auth-btn-primary {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--purple, #2563eb);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.xp-auth-btn-primary:hover:not(:disabled) {
+  background: var(--purple-dark, #1d4ed8);
+}
+
+.xp-auth-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.xp-auth-btn-secondary {
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: transparent;
+  color: var(--text, #0f172a);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.xp-auth-btn-secondary:hover {
+  background: var(--surface-subtle, #f0f7ff);
+  border-color: var(--lavender-border, #bfdbfe);
+}
+
+.xp-auth-footer-links {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.xp-auth-check-email {
+  text-align: center;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.xp-auth-check-badge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--mint, #ecfdf5);
+  color: var(--green, #059669);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+@media (prefers-color-scheme: dark) {
+  .xp-auth-dialog,
+  .xp-user-menu {
+    background: #111827;
+    color: #f8fafc;
+    border-color: #334155;
+  }
+
+  .xp-auth-label,
+  .xp-user-menu-id {
+    color: #f8fafc;
+  }
+
+  .xp-auth-sub,
+  .xp-user-menu-label,
+  .xp-auth-close {
+    color: #94a3b8;
+  }
+
+  .xp-auth-input {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #334155;
+  }
+
+  .xp-auth-btn-secondary {
+    color: #e2e8f0;
+    border-color: #334155;
+  }
+
+  .xp-auth-btn-secondary:hover {
+    background: #1e293b;
+  }
+
+  .xp-auth-footer-links,
+  .xp-user-menu-header,
+  .xp-auth-close {
+    border-color: #334155;
+  }
+
+  .xp-user-pill {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #3b82f6;
+  }
+}

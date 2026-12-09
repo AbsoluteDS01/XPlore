@@ -611,40 +611,10 @@
             <span id="google-btn-text">Continue with University Google Account</span>
           </button>
 
-          <div class="or-divider">or with student credentials</div>
+          <div class="or-divider">or with email or phone</div>
 
-          <!-- Email / Password Form -->
-          <form id="email-login-form">
-            <div class="input-group">
-              <label class="input-label" for="email-field">Student Email Address</label>
-              <div class="input-wrapper">
-                <span class="input-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span>
-                <input class="text-input" type="text" id="email-field" placeholder="maya.chen@university.edu" required autocomplete="username">
-              </div>
-            </div>
-
-            <div class="input-group">
-              <label class="input-label" for="password-field">Password</label>
-              <div class="input-wrapper">
-                <span class="input-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
-                <input class="text-input" type="password" id="password-field" placeholder="••••••••" required autocomplete="current-password">
-                <button type="button" class="toggle-pass-btn" id="toggle-pass-btn" aria-label="Toggle password visibility" style="font-size: 11px; font-weight: 700; color: var(--purple); background: var(--lavender); border-radius: 4px; padding: 3px 6px;">Show</button>
-              </div>
-            </div>
-
-            <div class="row-between">
-              <label class="remember-me">
-                <input type="checkbox" id="remember-checkbox" checked>
-                <span>Remember me</span>
-              </label>
-              <a href="#" class="forgot-link" onclick="alert('Password reset instructions have been sent to your school administrator.'); return false;">Forgot?</a>
-            </div>
-
-            <button type="submit" class="button" id="submit-login-btn">
-              <span>Sign In to XPlore</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
+          <!-- Supabase Auth Panel -->
+          <div id="supabase-auth-card"></div>
         </div>
 
         <!-- Saved Student Session Card -->
@@ -739,7 +709,8 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { renderAuthPanel, initAuthSessionSync } from '/src/auth/authUi.js';
     /* ================= SOUND ENGINE ================= */
     class SoundEngine {
       constructor() {
@@ -798,35 +769,26 @@
       }, 700);
     }
 
-    // Toggle Password Visibility
-    const passInput = document.getElementById("password-field");
-    const togglePassBtn = document.getElementById("toggle-pass-btn");
-    togglePassBtn.addEventListener("click", () => {
-      sound.playClick();
-      const isPassword = passInput.type === "password";
-      passInput.type = isPassword ? "text" : "password";
-      togglePassBtn.textContent = isPassword ? "Hide" : "Show";
+    const authPanel = renderAuthPanel(document.getElementById("supabase-auth-card"), {
+      showClose: false,
+      onGuest: () => {
+        sound.playClick();
+        window.location.href = "index.html";
+      },
+      onSignedIn: (_session, meta) => {
+        sound.playSuccess();
+        showToast(meta?.passwordUpdated ? "Password updated! Redirecting..." : "Signed in! Redirecting...", "✓");
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 600);
+      },
     });
 
-    // Email Form Submission
-    document.getElementById("email-login-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const email = document.getElementById("email-field").value.trim();
-      const submitBtn = document.getElementById("submit-login-btn");
-      submitBtn.innerHTML = `<div class="spinner"></div> Signing in...`;
-      submitBtn.disabled = true;
-
-      setTimeout(() => {
-        const name = email.split("@")[0].replace(".", " ");
-        const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
-        completeLogin({
-          name: formattedName || "Maya Chen",
-          email: email,
-          avatar: "MC",
-          provider: "school_id",
-          isLoggedIn: true
-        });
-      }, 600);
+    initAuthSessionSync({
+      onPasswordRecovery: () => {
+        authPanel.setMode("recovery");
+      },
+      onSyncError: (msg) => showToast(msg, "!"),
     });
 
     // Saved Student Resume

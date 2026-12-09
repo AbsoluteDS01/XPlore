@@ -726,6 +726,7 @@
           <button type="button" class="action-btn secondary" id="export-report-btn" style="padding: 8px 12px; font-size: 12.5px;">
             <span>Export Data</span>
           </button>
+          <div id="nav-auth-slot"></div>
         </div>
       </header>
 
@@ -1394,7 +1395,14 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { setRepoErrorHandler } from '/src/repositories/cloudSync.js';
+    import { getMaterials as repoGetMaterials, saveMaterials as repoSaveMaterials } from '/src/repositories/materialsRepo.js';
+    import { getQuizzes as repoGetQuizzes, saveQuizzes as repoSaveQuizzes } from '/src/repositories/quizzesRepo.js';
+    import { getChallenges as repoGetChallenges, saveChallenges as repoSaveChallenges } from '/src/repositories/challengesRepo.js';
+    import { getRosterCollection, saveRosterCollection } from '/src/repositories/cmsRosterRepo.js';
+    import { saveCodingTask } from '/src/repositories/codingTasksRepo.js';
+    import { createAuthModal, setupNavAuthControl, initAuthSessionSync } from '/src/auth/authUi.js';
     // One-time reset to ensure zero pre-baked demo content exists in browser cache
     (function purgeStaleDemoData() {
       const CURRENT_VERSION = "xplore_clean_empty_v5";
@@ -1492,15 +1500,10 @@
     const defaultAnnouncements = [];
 
     function getInitialCMSData(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (e) {}
-      localStorage.setItem(key, JSON.stringify(fallback));
-      return fallback;
+      if (key === "xplore_cms_quizzes") return repoGetQuizzes(fallback);
+      if (key === "xplore_cms_materials") return repoGetMaterials(fallback);
+      if (key === "xplore_cms_challenges") return repoGetChallenges(fallback);
+      return getRosterCollection(key, fallback);
     }
 
     let students = getInitialCMSData("xplore_cms_students", defaultStudents);
@@ -1511,13 +1514,12 @@
     let activities = getInitialCMSData("xplore_cms_activities", []);
 
     function saveCMSData() {
-      localStorage.setItem("xplore_cms_students", JSON.stringify(students));
-      localStorage.setItem("xplore_cms_quizzes", JSON.stringify(quizzes));
-      localStorage.setItem("xplore_cms_challenges", JSON.stringify(challenges));
-      localStorage.setItem("xplore_cms_materials", JSON.stringify(materials));
-      localStorage.setItem("xplore_cms_announcements", JSON.stringify(announcements));
-      localStorage.setItem("orbit_cms_quizzes", JSON.stringify(quizzes));
-      localStorage.setItem("xplore_cms_activities", JSON.stringify(activities));
+      saveRosterCollection("xplore_cms_students", students);
+      repoSaveQuizzes(quizzes);
+      repoSaveChallenges(challenges);
+      repoSaveMaterials(materials);
+      saveRosterCollection("xplore_cms_announcements", announcements);
+      saveRosterCollection("xplore_cms_activities", activities);
     }
 
     /* ================= LIVE SYNC BROADCASTER ================= */
@@ -2232,8 +2234,7 @@
     document.getElementById("publish-leetcode-task-btn").addEventListener("click", () => {
       const slug = document.getElementById("leetcode-slug-input").value.trim();
       const xp = document.getElementById("leetcode-xp-input").value;
-      localStorage.setItem("xplore_active_leetcode_task", JSON.stringify({ slug, xp }));
-      localStorage.setItem("orbit_active_leetcode_task", JSON.stringify({ slug, xp }));
+      saveCodingTask("leetcode", { slug, xp });
       broadcastToStudents({
         type: "CODING_QUEST_UPDATED",
         platform: "leetcode",
@@ -2246,8 +2247,7 @@
     document.getElementById("publish-codeforces-task-btn").addEventListener("click", () => {
       const round = document.getElementById("codeforces-round-input").value.trim();
       const xp = document.getElementById("codeforces-xp-input").value;
-      localStorage.setItem("xplore_active_codeforces_task", JSON.stringify({ round, xp }));
-      localStorage.setItem("orbit_active_codeforces_task", JSON.stringify({ round, xp }));
+      saveCodingTask("codeforces", { round, xp });
       broadcastToStudents({
         type: "CODING_QUEST_UPDATED",
         platform: "codeforces",
@@ -2260,8 +2260,7 @@
     document.getElementById("publish-github-task-btn").addEventListener("click", () => {
       const repo = document.getElementById("github-repo-input").value.trim();
       const mult = document.getElementById("github-multiplier-select").value;
-      localStorage.setItem("xplore_active_github_task", JSON.stringify({ repo, mult }));
-      localStorage.setItem("orbit_active_github_task", JSON.stringify({ repo, mult }));
+      saveCodingTask("github", { repo, mult });
       broadcastToStudents({
         type: "CODING_QUEST_UPDATED",
         platform: "github",
@@ -2334,12 +2333,48 @@
     checkFacultyAuth();
 
     // Initial render
-    renderStudentTable();
-    renderActivityFeed();
-    renderQuizzesTable();
-    renderChallenges();
-    renderModules();
-    renderMaterialsTable();
+    function reloadAllCmsViews() {
+      students = getInitialCMSData("xplore_cms_students", defaultStudents);
+      quizzes = getInitialCMSData("xplore_cms_quizzes", defaultQuizzes);
+      challenges = getInitialCMSData("xplore_cms_challenges", defaultChallenges);
+      materials = getInitialCMSData("xplore_cms_materials", defaultMaterials);
+      announcements = getInitialCMSData("xplore_cms_announcements", defaultAnnouncements);
+      activities = getInitialCMSData("xplore_cms_activities", []);
+      renderStudentTable();
+      renderActivityFeed();
+      renderQuizzesTable();
+      renderChallenges();
+      renderModules();
+      renderMaterialsTable();
+    }
+
+    reloadAllCmsViews();
+
+    setRepoErrorHandler((msg) => showToast(msg, "!"));
+
+    const cmsAuthModal = createAuthModal({
+      onSignedIn: () => showToast("Signed in to XPlore", "✓"),
+    });
+
+    const cmsNavAuth = setupNavAuthControl(document.getElementById("nav-auth-slot"), {
+      onOpenAuth: (mode) => cmsAuthModal.open(mode),
+      onSignOut: () => {
+        reloadAllCmsViews();
+        showToast("Signed out — guest mode active");
+      },
+    });
+
+    initAuthSessionSync({
+      onPasswordRecovery: () => cmsAuthModal.open("recovery"),
+      onSyncError: (msg) => showToast(msg, "!"),
+      onSessionChange: (session, { imported } = {}) => {
+        cmsNavAuth.update(session?.user || null);
+        reloadAllCmsViews();
+        if (imported) {
+          showToast("Saved local CMS data imported to your account!", "✓");
+        }
+      },
+    });
   </script>
 </body>
 </html>
