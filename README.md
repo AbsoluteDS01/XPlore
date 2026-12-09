@@ -13,10 +13,7 @@
 ## 👥 Project Team
 
 Project developed by:
-- **Vivek Kumar**
 - **Mohit Upadhyay**
-- **Lalit Choudhary**
-- **Yashasvi Sarswat**
 
 ---
 
